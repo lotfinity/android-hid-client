@@ -205,12 +205,16 @@ class BluetoothHidController(context: Context) {
     fun refreshHosts() {
         if (!hasPermission()) return
         try {
-            val hosts = adapter?.bondedDevices.orEmpty().map { BluetoothHost(it.address, it.name ?: it.address) }.sortedBy { it.name }
+            val hosts = adapter?.bondedDevices.orEmpty().map { BluetoothHost(it.address, HostSwitch.label(this, it, it.name ?: it.address)) }.sortedBy { it.name }
             mutableState.update { it.copy(hosts = hosts) }
         } catch (e: Exception) { updateMessage("Could not read paired devices: ${e.message}") }
     }
 
     fun connect(address: String) {
+        if (hasPermission() && state.value.registered) HostSwitch.select(this, address)
+    }
+
+    fun connectDirect(address: String) {
         if (!hasPermission() || !state.value.registered) return
         try {
             if (host != null && host?.address != address) {
@@ -224,6 +228,7 @@ class BluetoothHidController(context: Context) {
     }
 
     @Synchronized fun send(id: Int, report: ByteArray) {
+        if (HostSwitch.block(this, report)) return
         val device = host ?: throw IOException("Bluetooth computer is not connected")
         if (!hasPermission()) throw IOException("Nearby devices permission is missing")
         if (!reportProtocol) throw IOException("Bluetooth host is not in report protocol mode")
@@ -244,6 +249,7 @@ class BluetoothHidController(context: Context) {
     fun isRegistrationRequested(): Boolean = requested || service != null
 
     fun stop(stopForegroundService: Boolean = true) {
+        HostSwitch.cancel(this)
         closed = true
         requested = false
         handler.removeCallbacks(timeout)

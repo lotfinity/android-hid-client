@@ -40,7 +40,7 @@ fun BluetoothConnectionDialog(vm: MainViewModel, onDismiss: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Bluetooth keyboard and mouse") },
+        title = { Text("Bluetooth device manager") },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -68,10 +68,10 @@ fun BluetoothConnectionDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                             bt.updateMessage("Allow Nearby devices, then enable Bluetooth HID again")
                         }
                     }) { Text("Pair a new computer") }
-                    Text("On Windows: Settings → Bluetooth & devices → Add device → Bluetooth → select this phone.")
+                    Text("Paired devices · Select another device to switch. Select the active device to disconnect.")
                     TextButton(onClick = { bt.refreshHosts() }) { Text("Refresh paired devices") }
-                    if (!state.connected) state.hosts.forEach { host ->
-                        OutlinedButton(onClick = { bt.connect(host.address) }) { Text("Connect to ${host.name}") }
+                    state.hosts.forEach { host ->
+                        OutlinedButton(onClick = { bt.connect(host.address) }) { Text(host.name) }
                     }
                     TextButton(onClick = { bt.stop() }) { Text("Stop Bluetooth HID") }
                 }
