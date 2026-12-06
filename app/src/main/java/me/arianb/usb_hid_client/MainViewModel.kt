@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.arianb.usb_hid_client.hid_utils.CharacterDeviceManager
-import me.arianb.usb_hid_client.hid_utils.BluetoothHidController
+import me.arianb.usb_hid_client.background.HidRuntime
 import me.arianb.usb_hid_client.hid_utils.C2qUsbController
 import me.arianb.usb_hid_client.hid_utils.DevicePath
 import me.arianb.usb_hid_client.hid_utils.ModifiesStateDirectly
@@ -63,7 +63,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun addInputKey(modifier: Byte, key: Byte) {
         keySender.value.addStandardKey((modifier.toInt() or selectedInputModifiers.value).toByte(), key)
     }
-    val bluetooth = BluetoothHidController(application)
+    val bluetooth = HidRuntime.controller(application)
     private val bluetoothMode = MutableStateFlow(initialBluetoothMode)
 
     private val characterDeviceManager = CharacterDeviceManager.getInstance(application)
@@ -152,7 +152,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
-        bluetooth.stop()
+        bluetooth.releaseAll()
         super.onCleared()
     }
 

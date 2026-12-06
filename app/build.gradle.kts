@@ -16,8 +16,8 @@ android {
         compileSdk = 35
 
         // App Versioning
-        versionCode = 307
-        versionName = "v3.0.1-c2q9-modifiers"
+        versionCode = 312
+        versionName = "v3.0.1-c2q14-source-recovery"
         manifestPlaceholders["appLabel"] = "@string/app_name"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -35,7 +35,7 @@ android {
     buildTypes {
         getByName("debug") {
             if (providers.gradleProperty("isolatedBluetoothTest").orNull == "true") {
-                applicationIdSuffix = ".bluetooth_test"
+                applicationIdSuffix = ".bluetooth_recovery"
                 resValue("string", "bluetooth_test_app_name", "c2q HID Client (Bluetooth test)")
                 manifestPlaceholders["appLabel"] = "@string/bluetooth_test_app_name"
             }

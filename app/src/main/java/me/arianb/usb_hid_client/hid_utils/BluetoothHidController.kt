@@ -12,6 +12,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
+import me.arianb.usb_hid_client.background.HidConnectionService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -68,6 +70,11 @@ class BluetoothHidController(context: Context) {
         }
         if (!hasPermission()) { updateMessage("Allow Nearby devices to enable Bluetooth HID"); return }
         if (!isEnabled()) { updateMessage("Turn on Bluetooth first"); return }
+        if (!HidConnectionService.running) {
+            try { HidConnectionService.ensureRunning(app) }
+            catch (e: Exception) { updateMessage("Could not start HID foreground service: ${e.message}") }
+            return
+        }
         if (requested) { refreshHosts(); return }
         requested = true
         closed = false
@@ -95,10 +102,10 @@ class BluetoothHidController(context: Context) {
                     "C2Q Keyboard and Mouse", "C2Q HID Companion", "C2Q",
                     BluetoothHidDevice.SUBCLASS1_COMBO, DESCRIPTOR,
                 )
-                if (!hid.registerApp(sdp, null, null, executor, callback)) {
-                    stop()
-                    updateMessage("Could not register Bluetooth HID. Close other Bluetooth HID apps and retry.")
-                }
+                // Samsung Android 13 may dispatch registration successfully but return false.
+                // Only onAppStatusChanged (or the registration timeout) decides the outcome.
+                val accepted = hid.registerApp(sdp, null, null, executor, callback)
+                if (!accepted) Log.w("C2qBluetoothHid", "registerApp returned false; waiting for authoritative callback")
             } catch (e: Exception) {
                 stop()
                 updateMessage("Bluetooth HID registration failed: ${e.message}")
@@ -234,7 +241,9 @@ class BluetoothHidController(context: Context) {
         try { send(1, ByteArray(8)); send(2, ByteArray(4)) } catch (_: IOException) { }
     }
 
-    fun stop() {
+    fun isRegistrationRequested(): Boolean = requested || service != null
+
+    fun stop(stopForegroundService: Boolean = true) {
         closed = true
         requested = false
         handler.removeCallbacks(timeout)
@@ -249,6 +258,7 @@ class BluetoothHidController(context: Context) {
         host = null
         service = null
         mutableState.value = BluetoothHidState()
+        if (stopForegroundService) HidConnectionService.stop(app)
     }
 
     fun updateMessage(message: String) { mutableState.update { it.copy(message = message) } }

@@ -50,7 +50,7 @@ fun BluetoothConnectionDialog(vm: MainViewModel, onDismiss: () -> Unit) {
                 if (!state.connected && bt.lastHost() != null) {
                     Button(onClick = { vm.selectBluetooth(); bt.reconnectLastHost() }) { Text("Reconnect to "+bt.lastHost()?.name) }
                 }
-                Text("Keep this app open while using Bluetooth controls. Your computer receives a standard keyboard and mouse.")
+                Text("Bluetooth HID uses a foreground service. Registration is confirmed by Android, not by the USB status. Your computer receives a standard keyboard and mouse.")
                 if (!state.registered) {
                     Button(onClick = {
                         vm.selectBluetooth()
